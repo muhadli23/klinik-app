@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>KlinikCare — Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  * { font-family: 'Plus Jakarta Sans', sans-serif; }
+  body { background: #FAFAFA; }
+  .btn-primary {
+    background: #E0004D; color: #fff; font-weight: 700; font-size: 16px;
+    padding: 12px 24px; border-radius: 12px; border: none; min-height: 48px;
+    box-shadow: rgba(0,0,0,0.15) 0px 8px 24px 0px;
+    transition: background 0.2s, box-shadow 0.2s;
+    cursor: pointer; width: 100%;
+  }
+  .btn-primary:hover { background: #C1003D; box-shadow: rgba(0,0,0,0.22) 0px 10px 30px 0px; }
+  .btn-primary:active { background: #A8002E; }
+  .input-field {
+    width: 100%; padding: 12px 16px; border: 1.5px solid #E5E7EB;
+    border-radius: 8px; font-size: 14px; color: #333; background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s; outline: none; min-height: 48px;
+    box-sizing: border-box;
+  }
+  .input-field:focus { border-color: #75E5FF; box-shadow: 0 0 0 3px rgba(117,229,255,0.15); }
+  .error-msg { color: #F44336; font-size: 12px; margin-top: 6px; display: none; }
+  .card-shadow { box-shadow: rgb(207,182,220) 0px 4px 0px 0px; }
+  .pulse-dot { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+</style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+<!-- Background decorations -->
+<div class="fixed inset-0 overflow-hidden pointer-events-none">
+  <div class="absolute -top-32 -right-32 w-96 h-96 bg-cyan-100 rounded-full opacity-40 blur-3xl"></div>
+  <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-pink-100 rounded-full opacity-40 blur-3xl"></div>
+</div>
+
+<div class="w-full max-w-md relative z-10">
+  <!-- Logo area -->
+  <div class="text-center mb-8">
+    <div class="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl card-shadow mb-4">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#E0004D"/>
+        <path d="M16 8v16M8 16h16" stroke="white" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1 class="text-3xl font-800 text-black" style="font-weight:800;">KlinikCare</h1>
+    <p class="text-sm text-gray-500 mt-1">Sistem Manajemen Klinik Digital</p>
+  </div>
+
+  <!-- Card -->
+  <div class="bg-white rounded-2xl p-8 border border-[#E5E7EB] card-shadow">
+    <h2 class="text-2xl font-semibold text-black mb-1">Selamat Datang</h2>
+    <p class="text-sm text-gray-500 mb-6">Masuk ke akun administrator Anda</p>
+
+    <div id="error-banner" class="hidden bg-red-50 border border-red-200 rounded-lg p-3 mb-4 flex items-center gap-2">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="#F44336"><circle cx="8" cy="8" r="8"/><path d="M8 5v4M8 11h.01" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="text-sm text-red-600">Username atau password salah.</span>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-semibold text-black mb-2">Username</label>
+        <input id="username" type="text" class="input-field" placeholder="Masukkan username" autocomplete="username"/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-black mb-2">Password</label>
+        <div class="relative">
+          <input id="password" type="password" class="input-field" placeholder="Masukkan password" autocomplete="current-password"/>
+          <button type="button" onclick="togglePassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+            <svg id="eye-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <button class="btn-primary mt-2" onclick="doLogin()">Masuk</button>
+    </div>
+
+    <div class="mt-6 pt-4 border-t border-[#E5E7EB] flex items-center gap-2">
+      <div class="w-2 h-2 bg-[#A8DAB5] rounded-full pulse-dot"></div>
+      <span class="text-xs text-gray-400">Sistem aktif — 5 layanan terhubung</span>
+    </div>
+  </div>
+
+  <p class="text-center text-xs text-gray-400 mt-6">© 2025 KlinikCare. Sistem Informasi Kesehatan.</p>
+</div>
+
+<script>
+function togglePassword() {
+  const p = document.getElementById('password');
+  p.type = p.type === 'password' ? 'text' : 'password';
+}
+
+function doLogin() {
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  const banner = document.getElementById('error-banner');
+  if (u === 'admin' && p === 'admin123') {
+    sessionStorage.setItem('klinik_auth', 'true');
+    sessionStorage.setItem('klinik_user', u);
+    window.location.href = 'dashboard.html';
+  } else {
+    banner.classList.remove('hidden');
+    document.getElementById('password').value = '';
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+if (sessionStorage.getItem('klinik_auth') === 'true') window.location.href = 'dashboard.html';
+</script>
+</body>
+</html>

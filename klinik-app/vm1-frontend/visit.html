@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>KlinikCare — Kunjungan</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="app.js"></script>
+<style>
+  * { font-family: 'Plus Jakarta Sans', sans-serif; }
+  body { background:#FAFAFA; }
+  .btn-primary { background:#E0004D; color:#fff; font-weight:700; font-size:14px; padding:10px 20px; border-radius:12px; border:none; min-height:40px; box-shadow:rgba(0,0,0,0.15) 0px 8px 24px 0px; cursor:pointer; transition:background 0.2s; }
+  .btn-primary:hover { background:#C1003D; }
+  .btn-secondary { background:#fff; color:#000; font-weight:700; font-size:14px; padding:8px 16px; border-radius:12px; border:1.5px solid #E5E7EB; min-height:40px; cursor:pointer; transition:background 0.2s; }
+  .btn-secondary:hover { background:#FAFAFA; border-color:#CFB6DC; }
+  .btn-danger { background:#fff; color:#E0004D; font-weight:700; font-size:12px; padding:5px 10px; border-radius:6px; border:1.5px solid #fecdd3; cursor:pointer; }
+  .btn-danger:hover { background:#fff1f2; }
+  .btn-edit { background:#fff; color:#3B82F6; font-weight:700; font-size:12px; padding:5px 10px; border-radius:6px; border:1.5px solid #bfdbfe; cursor:pointer; }
+  .btn-edit:hover { background:#eff6ff; }
+  .btn-green { background:#fff; color:#10B981; font-weight:700; font-size:12px; padding:5px 10px; border-radius:6px; border:1.5px solid #a7f3d0; cursor:pointer; }
+  .btn-green:hover { background:#f0fdf4; }
+  .input-field { width:100%; padding:10px 14px; border:1.5px solid #E5E7EB; border-radius:8px; font-size:14px; color:#333; background:#fff; outline:none; min-height:42px; box-sizing:border-box; transition:border-color 0.2s; }
+  .input-field:focus { border-color:#75E5FF; box-shadow:0 0 0 3px rgba(117,229,255,0.15); }
+  .modal-overlay { background:rgba(0,0,0,0.5); backdrop-filter:blur(2px); }
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div id="nav-container"></div>
+<main class="ml-60 min-h-screen p-8">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-black" style="font-weight:800;">Data Kunjungan</h1>
+      <p class="text-sm text-gray-400 mt-0.5">Rekam medis, resep, dan pembayaran pasien</p>
+    </div>
+    <button class="btn-primary flex items-center gap-2" onclick="openAddVisit()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Tambah Kunjungan
+    </button>
+  </div>
+
+  <div class="bg-white border border-[#E5E7EB] rounded-xl p-4 mb-4 flex items-center gap-3">
+    <svg width="18" height="18" fill="none" stroke="#9CA3AF" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="search-input" type="text" class="flex-1 outline-none text-sm text-gray-700 bg-transparent" placeholder="Cari nama pasien atau dokter..." oninput="filterVisits()"/>
+    <span id="total-badge" class="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full font-semibold"></span>
+  </div>
+
+  <div class="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead><tr class="border-b border-[#E5E7EB] bg-[#FAFAFA]">
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Tanggal</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Pasien</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Dokter</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Keluhan</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Pembayaran</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Total</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Aksi</th>
+        </tr></thead>
+        <tbody id="visit-tbody">
+          <tr><td colspan="7" class="text-center py-12">
+            <div style="width:24px;height:24px;border:3px solid #E5E7EB;border-top-color:#E0004D;border-radius:50%;animation:spin 0.8s linear infinite;margin:auto;"></div>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- ADD/EDIT VISIT MODAL -->
+<div id="modal-visit" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-5">
+      <h3 id="modal-visit-title" class="text-lg font-bold text-black">Tambah Kunjungan</h3>
+      <button onclick="closeModal('modal-visit')" class="text-gray-400 hover:text-gray-600"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Tanggal Kunjungan *</label>
+        <input id="v-date" type="date" class="input-field"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Pasien *</label>
+        <select id="v-patient" class="input-field" onchange="onPatientSelect()">
+          <option value="">Pilih pasien...</option>
+        </select>
+      </div>
+      <input type="hidden" id="v-dob"/>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Dokter *</label>
+        <select id="v-doctor" class="input-field">
+          <option value="">Pilih dokter...</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Metode Pembayaran</label>
+        <select id="v-payment" class="input-field">
+          <option value="Umum">Umum</option>
+          <option value="BPJS">BPJS</option>
+          <option value="Asuransi">Asuransi</option>
+          <option value="Kartu Kredit">Kartu Kredit</option>
+        </select>
+      </div>
+      <div class="col-span-2">
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Keluhan</label>
+        <textarea id="v-complaint" class="input-field" rows="2" placeholder="Keluhan pasien..."></textarea>
+      </div>
+      <div class="col-span-2">
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Diagnosis</label>
+        <textarea id="v-diagnosis" class="input-field" rows="2" placeholder="Diagnosis dokter..."></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Total Biaya (Rp)</label>
+        <input id="v-total" type="number" class="input-field" placeholder="0" min="0"/>
+      </div>
+    </div>
+    <input type="hidden" id="v-mode" value="add"/>
+    <input type="hidden" id="v-orig-date"/>
+    <input type="hidden" id="v-orig-patient"/>
+    <input type="hidden" id="v-orig-dob"/>
+    <div class="flex gap-3 mt-6">
+      <button class="btn-secondary flex-1" onclick="closeModal('modal-visit')">Batal</button>
+      <button id="btn-save-visit" data-label="Simpan Kunjungan" class="btn-primary flex-1" onclick="saveVisit()">Simpan Kunjungan</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL / PRESCRIPTION / PAYMENT MODAL -->
+<div id="modal-detail" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold text-black">Detail Kunjungan</h3>
+      <button onclick="closeModal('modal-detail')" class="text-gray-400 hover:text-gray-600"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    <!-- Visit info -->
+    <div id="detail-info" class="bg-gradient-to-r from-rose-50 to-pink-50 rounded-xl p-4 mb-5 border border-rose-100"></div>
+
+    <!-- Prescription -->
+    <div class="mb-5">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="text-sm font-bold text-black">Resep Obat</h4>
+        <button class="btn-green flex items-center gap-1.5 text-xs py-1.5 px-3" onclick="openAddRx()">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Tambah Obat
+        </button>
+      </div>
+      <div id="rx-table" class="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
+        <table class="w-full">
+          <thead><tr class="bg-[#FAFAFA] border-b border-[#E5E7EB]">
+            <th class="text-left px-4 py-2.5 text-xs font-bold text-gray-500">Nama Obat</th>
+            <th class="text-left px-4 py-2.5 text-xs font-bold text-gray-500">Pabrik</th>
+            <th class="text-left px-4 py-2.5 text-xs font-bold text-gray-500">Qty</th>
+            <th class="text-left px-4 py-2.5 text-xs font-bold text-gray-500">Catatan</th>
+            <th class="px-4 py-2.5"></th>
+          </tr></thead>
+          <tbody id="rx-tbody"><tr><td colspan="5" class="text-center py-4 text-gray-400 text-xs">Belum ada resep</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Payment simulation -->
+    <div class="bg-gray-50 rounded-xl p-4 border border-[#E5E7EB]">
+      <h4 class="text-sm font-bold text-black mb-3">Simulasi Pembayaran</h4>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Biaya Konsultasi (Rp)</label>
+          <input id="pay-consult" type="number" class="input-field text-sm" placeholder="0" value="50000" min="0"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Biaya Obat (Rp)</label>
+          <input id="pay-medicine" type="number" class="input-field text-sm" placeholder="0" value="0" min="0"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Diskon / BPJS (Rp)</label>
+          <input id="pay-discount" type="number" class="input-field text-sm" placeholder="0" value="0" min="0"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Total Akhir</label>
+          <div id="pay-total" class="text-xl font-bold text-[#E0004D] flex items-center h-[42px]">Rp 0</div>
+        </div>
+      </div>
+      <button class="btn-primary w-full" onclick="simulatePayment()">Hitung & Simpan Total Pembayaran</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PRESCRIPTION MODAL -->
+<div id="modal-rx" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay" style="z-index:60;">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-lg font-bold">Tambah Resep Obat</h3>
+      <button onclick="closeModal('modal-rx')" class="text-gray-400"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1.5">Nama Obat *</label>
+        <select id="rx-medicine" class="input-field"><option value="">Pilih obat...</option></select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-gray-600 mb-1.5">Nama Pabrik Awal *</label><input id="rx-first" class="input-field" placeholder="PT Kimia"/></div>
+        <div><label class="block text-xs font-semibold text-gray-600 mb-1.5">Nama Pabrik Akhir *</label><input id="rx-last" class="input-field" placeholder="Farma"/></div>
+      </div>
+      <div><label class="block text-xs font-semibold text-gray-600 mb-1.5">Jumlah</label><input id="rx-qty" type="number" class="input-field" value="1" min="1"/></div>
+      <div><label class="block text-xs font-semibold text-gray-600 mb-1.5">Catatan / Aturan Pakai</label><input id="rx-note" class="input-field" placeholder="Contoh: 3x sehari sesudah makan"/></div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button class="btn-secondary flex-1" onclick="closeModal('modal-rx')">Batal</button>
+      <button id="btn-rx" data-label="Tambahkan" class="btn-primary flex-1" onclick="addPrescription()">Tambahkan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+authGuard();
+document.getElementById('nav-container').innerHTML = renderNav('visit');
+
+let allVisits = [];
+let currentVisit = null;
+let medicineList = [];
+
+// Load reference data
+async function loadReferenceData() {
+  try {
+    const [pR, dR, mR] = await Promise.all([
+      fetch(API.visit + '/ref/patients'),
+      fetch(API.visit + '/ref/doctors'),
+      fetch(API.medicine + '/medicines'),
+    ]);
+    const patients = pR.ok ? await pR.json() : [];
+    const doctors  = dR.ok ? await dR.json() : [];
+    medicineList   = mR.ok ? await mR.json() : [];
+
+    const pSel = document.getElementById('v-patient');
+    patients.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.Patient_Name + '|||' + p.Date_of_Birth;
+      opt.textContent = p.Patient_Name + ' (' + new Date(p.Date_of_Birth).toLocaleDateString('id-ID') + ')';
+      pSel.appendChild(opt);
+    });
+
+    const dSel = document.getElementById('v-doctor');
+    doctors.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.Doctor_Name;
+      opt.textContent = d.Doctor_Name + (d.Specialization ? ' — ' + d.Specialization : '');
+      dSel.appendChild(opt);
+    });
+
+    const rxSel = document.getElementById('rx-medicine');
+    medicineList.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.Medicine_Name;
+      opt.textContent = m.Medicine_Name;
+      rxSel.appendChild(opt);
+    });
+  } catch(e) { console.warn('Ref data load error:', e); }
+}
+
+function onPatientSelect() {
+  const val = document.getElementById('v-patient').value;
+  if (!val) { document.getElementById('v-dob').value = ''; return; }
+  const dob = val.split('|||')[1];
+  document.getElementById('v-dob').value = dob;
+}
+
+async function loadVisits() {
+  try {
+    const r = await fetch(API.visit + '/visits');
+    if (!r.ok) throw new Error();
+    allVisits = await r.json();
+    renderVisits(allVisits);
+  } catch {
+    document.getElementById('visit-tbody').innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-400 text-sm">Gagal memuat data. Pastikan Visit API aktif.</td></tr>`;
+  }
+}
+
+function renderVisits(data) {
+  document.getElementById('total-badge').textContent = data.length + ' kunjungan';
+  if (!data.length) {
+    document.getElementById('visit-tbody').innerHTML = `<tr><td colspan="7" class="text-center py-10 text-gray-400 text-sm">Belum ada data kunjungan</td></tr>`;
+    return;
+  }
+  document.getElementById('visit-tbody').innerHTML = data.map(v => {
+    const payColor = v.Payment_Method === 'BPJS' ? 'bg-green-50 text-green-700' :
+                     v.Payment_Method === 'Asuransi' ? 'bg-blue-50 text-blue-700' : 'bg-gray-50 text-gray-600';
+    return `<tr class="border-b border-[#E5E7EB] last:border-0">
+      <td class="px-4 py-3 text-sm font-semibold text-black">${v.Visit_Date ? new Date(v.Visit_Date).toLocaleDateString('id-ID') : '-'}</td>
+      <td class="px-4 py-3 text-sm text-black font-medium">${v.Patient_Name}</td>
+      <td class="px-4 py-3 text-sm text-gray-600">${v.Doctor_Name}</td>
+      <td class="px-4 py-3 text-sm text-gray-500 max-w-xs truncate">${v.Complaint || '-'}</td>
+      <td class="px-4 py-3"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${payColor}">${v.Payment_Method || '-'}</span></td>
+      <td class="px-4 py-3 text-sm font-bold text-black">Rp ${Number(v.Total_Amount||0).toLocaleString('id-ID')}</td>
+      <td class="px-4 py-3">
+        <div class="flex items-center gap-1.5">
+          <button class="btn-green text-xs" onclick="openDetail(${JSON.stringify(v).replace(/"/g,'&quot;')})">Detail</button>
+          <button class="btn-edit" onclick="openEditVisit(${JSON.stringify(v).replace(/"/g,'&quot;')})">Edit</button>
+          <button class="btn-danger" onclick="deleteVisit('${v.Visit_Date}','${v.Patient_Name}','${v.Date_of_Birth}')">Hapus</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterVisits() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  renderVisits(allVisits.filter(v => v.Patient_Name.toLowerCase().includes(q) || v.Doctor_Name.toLowerCase().includes(q)));
+}
+
+function openAddVisit() {
+  document.getElementById('modal-visit-title').textContent = 'Tambah Kunjungan Baru';
+  document.getElementById('v-mode').value = 'add';
+  document.getElementById('v-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('v-patient').value = '';
+  document.getElementById('v-dob').value = '';
+  document.getElementById('v-doctor').value = '';
+  document.getElementById('v-complaint').value = '';
+  document.getElementById('v-diagnosis').value = '';
+  document.getElementById('v-payment').value = 'Umum';
+  document.getElementById('v-total').value = '';
+  openModal('modal-visit');
+}
+
+function openEditVisit(v) {
+  document.getElementById('modal-visit-title').textContent = 'Edit Kunjungan';
+  document.getElementById('v-mode').value = 'edit';
+  document.getElementById('v-orig-date').value    = v.Visit_Date;
+  document.getElementById('v-orig-patient').value = v.Patient_Name;
+  document.getElementById('v-orig-dob').value     = v.Date_of_Birth;
+  document.getElementById('v-date').value = v.Visit_Date;
+  // Set patient
+  const pSel = document.getElementById('v-patient');
+  for (let opt of pSel.options) {
+    if (opt.value.startsWith(v.Patient_Name + '|||')) { pSel.value = opt.value; break; }
+  }
+  document.getElementById('v-dob').value = v.Date_of_Birth;
+  document.getElementById('v-doctor').value    = v.Doctor_Name;
+  document.getElementById('v-complaint').value = v.Complaint || '';
+  document.getElementById('v-diagnosis').value = v.Diagnosis || '';
+  document.getElementById('v-payment').value   = v.Payment_Method || 'Umum';
+  document.getElementById('v-total').value     = v.Total_Amount || 0;
+  openModal('modal-visit');
+}
+
+async function saveVisit() {
+  const date    = document.getElementById('v-date').value;
+  const patVal  = document.getElementById('v-patient').value;
+  const dob     = document.getElementById('v-dob').value;
+  const doctor  = document.getElementById('v-doctor').value;
+  const mode    = document.getElementById('v-mode').value;
+
+  if (!date || !patVal || !doctor) return showToast('Tanggal, pasien, dan dokter wajib diisi', 'error');
+  const patName = patVal.split('|||')[0];
+
+  setLoading('btn-save-visit', true);
+  const body = {
+    Visit_Date: date, Patient_Name: patName, Date_of_Birth: dob,
+    Complaint:  document.getElementById('v-complaint').value,
+    Diagnosis:  document.getElementById('v-diagnosis').value,
+    Payment_Method: document.getElementById('v-payment').value,
+    Total_Amount:   parseFloat(document.getElementById('v-total').value) || 0,
+    Doctor_Name: doctor,
+  };
+
+  try {
+    let r;
+    if (mode === 'add') {
+      r = await fetch(API.visit + '/visits', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    } else {
+      const od = document.getElementById('v-orig-date').value;
+      const op = document.getElementById('v-orig-patient').value;
+      const ob = document.getElementById('v-orig-dob').value;
+      r = await fetch(`${API.visit}/visits/${od}/${encodeURIComponent(op)}/${ob}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    }
+    if (!r.ok) { const e = await r.json(); throw new Error(e.error); }
+    closeModal('modal-visit');
+    showToast(mode === 'add' ? 'Kunjungan berhasil ditambahkan' : 'Kunjungan diperbarui');
+    loadVisits();
+  } catch(e) { showToast(e.message || 'Gagal menyimpan', 'error'); }
+  setLoading('btn-save-visit', false);
+}
+
+async function deleteVisit(date, patient, dob) {
+  if (!confirm(`Hapus kunjungan ${patient} pada ${new Date(date).toLocaleDateString('id-ID')}?`)) return;
+  try {
+    await fetch(`${API.visit}/visits/${date}/${encodeURIComponent(patient)}/${dob}`, { method:'DELETE' });
+    showToast('Kunjungan dihapus'); loadVisits();
+  } catch { showToast('Gagal menghapus', 'error'); }
+}
+
+// ===== DETAIL / PRESCRIPTION =====
+async function openDetail(v) {
+  currentVisit = v;
+  document.getElementById('detail-info').innerHTML = `
+    <div class="grid grid-cols-2 gap-3 text-sm">
+      <div><span class="text-gray-500 text-xs font-semibold">PASIEN</span><div class="font-bold text-black mt-0.5">${v.Patient_Name}</div></div>
+      <div><span class="text-gray-500 text-xs font-semibold">TANGGAL</span><div class="font-bold text-black mt-0.5">${new Date(v.Visit_Date).toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'})}</div></div>
+      <div><span class="text-gray-500 text-xs font-semibold">DOKTER</span><div class="font-semibold text-gray-700 mt-0.5">${v.Doctor_Name}</div></div>
+      <div><span class="text-gray-500 text-xs font-semibold">METODE BAYAR</span><div class="font-semibold text-gray-700 mt-0.5">${v.Payment_Method || '-'}</div></div>
+      <div class="col-span-2"><span class="text-gray-500 text-xs font-semibold">DIAGNOSIS</span><div class="font-semibold text-gray-700 mt-0.5">${v.Diagnosis || '-'}</div></div>
+    </div>`;
+  document.getElementById('pay-consult').value = 50000;
+  document.getElementById('pay-medicine').value = 0;
+  document.getElementById('pay-discount').value = 0;
+  updatePayTotal();
+  openModal('modal-detail');
+  await loadPrescriptions();
+}
+
+async function loadPrescriptions() {
+  const v = currentVisit;
+  try {
+    const r = await fetch(`${API.visit}/prescriptions/${v.Visit_Date}/${encodeURIComponent(v.Patient_Name)}/${v.Date_of_Birth}`);
+    const rx = await r.json();
+    if (!rx.length) {
+      document.getElementById('rx-tbody').innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-400 text-xs">Belum ada resep</td></tr>`;
+      return;
+    }
+    document.getElementById('rx-tbody').innerHTML = rx.map(p => `
+      <tr class="border-b border-[#E5E7EB] last:border-0">
+        <td class="px-4 py-2.5 text-xs font-semibold text-black">${p.Medicine_Name}</td>
+        <td class="px-4 py-2.5 text-xs text-gray-500">${p.Factory_Name_First} ${p.Factory_Name_Last}</td>
+        <td class="px-4 py-2.5 text-xs font-bold text-black">${p.Quantity_Medicine}</td>
+        <td class="px-4 py-2.5 text-xs text-gray-500">${p.Medicine_Noted || '-'}</td>
+        <td class="px-4 py-2.5">
+          <button class="btn-danger text-xs py-1" onclick="deleteRx('${p.Medicine_Name.replace(/'/g,"\\'")}','${p.Factory_Name_First}','${p.Factory_Name_Last}')">Hapus</button>
+        </td>
+      </tr>`).join('');
+  } catch {
+    document.getElementById('rx-tbody').innerHTML = `<tr><td colspan="5" class="text-center py-4 text-red-400 text-xs">Gagal memuat resep</td></tr>`;
+  }
+}
+
+function openAddRx() {
+  document.getElementById('rx-medicine').value = '';
+  document.getElementById('rx-first').value    = '';
+  document.getElementById('rx-last').value     = '';
+  document.getElementById('rx-qty').value      = 1;
+  document.getElementById('rx-note').value     = '';
+  openModal('modal-rx');
+}
+
+async function addPrescription() {
+  const med   = document.getElementById('rx-medicine').value;
+  const first = document.getElementById('rx-first').value.trim();
+  const last  = document.getElementById('rx-last').value.trim();
+  if (!med || !first || !last) return showToast('Lengkapi data obat dan pabrik', 'error');
+  const v = currentVisit;
+  setLoading('btn-rx', true);
+  try {
+    const r = await fetch(API.visit + '/prescriptions', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        Visit_Date: v.Visit_Date, Patient_Name: v.Patient_Name, Date_of_Birth: v.Date_of_Birth,
+        Medicine_Name: med, Factory_Name_First: first, Factory_Name_Last: last,
+        Quantity_Medicine: parseInt(document.getElementById('rx-qty').value) || 1,
+        Medicine_Noted: document.getElementById('rx-note').value,
+      })
+    });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.error); }
+    closeModal('modal-rx'); showToast('Resep ditambahkan'); loadPrescriptions();
+  } catch(e) { showToast(e.message || 'Gagal', 'error'); }
+  setLoading('btn-rx', false);
+}
+
+async function deleteRx(med, first, last) {
+  const v = currentVisit;
+  if (!confirm(`Hapus resep "${med}"?`)) return;
+  try {
+    await fetch(`${API.visit}/prescriptions/${v.Visit_Date}/${encodeURIComponent(v.Patient_Name)}/${v.Date_of_Birth}/${encodeURIComponent(med)}/${encodeURIComponent(first)}/${encodeURIComponent(last)}`, { method:'DELETE' });
+    showToast('Resep dihapus'); loadPrescriptions();
+  } catch { showToast('Gagal', 'error'); }
+}
+
+// ===== PAYMENT SIMULATION =====
+function updatePayTotal() {
+  const consult  = parseFloat(document.getElementById('pay-consult').value)  || 0;
+  const medicine = parseFloat(document.getElementById('pay-medicine').value) || 0;
+  const discount = parseFloat(document.getElementById('pay-discount').value) || 0;
+  const total = Math.max(0, consult + medicine - discount);
+  document.getElementById('pay-total').textContent = 'Rp ' + total.toLocaleString('id-ID');
+}
+
+['pay-consult','pay-medicine','pay-discount'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updatePayTotal);
+});
+
+async function simulatePayment() {
+  const consult  = parseFloat(document.getElementById('pay-consult').value)  || 0;
+  const medicine = parseFloat(document.getElementById('pay-medicine').value) || 0;
+  const discount = parseFloat(document.getElementById('pay-discount').value) || 0;
+  const total = Math.max(0, consult + medicine - discount);
+  const v = currentVisit;
+  try {
+    const r = await fetch(`${API.visit}/visits/${v.Visit_Date}/${encodeURIComponent(v.Patient_Name)}/${v.Date_of_Birth}`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ ...v, Total_Amount: total }),
+    });
+    if (!r.ok) throw new Error();
+    showToast(`Total Rp ${total.toLocaleString('id-ID')} berhasil disimpan`);
+    currentVisit.Total_Amount = total;
+    loadVisits();
+  } catch { showToast('Gagal menyimpan pembayaran', 'error'); }
+}
+
+loadReferenceData();
+loadVisits();
+</script>
+</body>
+</html>
